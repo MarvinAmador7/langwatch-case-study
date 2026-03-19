@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 3: Root Cause Research</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --surface2: #F3EFE8;
+    --surface-elevated: #FFFFFF;
+    --border: rgba(0,0,0,0.08);
+    --border-bright: rgba(0,0,0,0.15);
+    --text: #1B1B1B;
+    --text-dim: #6B6560;
+    --coral: #CC785C;
+    --coral-dim: rgba(204,120,92,0.10);
+    --green: #2D8A56;
+    --green-dim: rgba(45,138,86,0.08);
+    --red: #C94040;
+    --red-dim: rgba(201,64,64,0.08);
+    --amber: #B8860B;
+    --amber-dim: rgba(184,134,11,0.08);
+    --navy: #1B2559;
+    --navy-dim: rgba(27,37,89,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1A1714;
+      --surface: #242019;
+      --surface2: #2E2A22;
+      --surface-elevated: #342F26;
+      --border: rgba(255,255,255,0.06);
+      --border-bright: rgba(255,255,255,0.12);
+      --text: #F0EBE3;
+      --text-dim: #A09888;
+      --coral: #E8956F;
+      --coral-dim: rgba(232,149,111,0.12);
+      --green: #5CC98A;
+      --green-dim: rgba(92,201,138,0.10);
+      --red: #F87171;
+      --red-dim: rgba(248,113,113,0.10);
+      --amber: #FCD34D;
+      --amber-dim: rgba(252,211,77,0.10);
+      --navy: #A5B4FC;
+      --navy-dim: rgba(165,180,252,0.10);
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── Navigation ── */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 56px;
+  }
+  .nav-brand {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-links {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    overflow-x: auto;
+  }
+  .nav-links a {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 0.5rem 0.85rem;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+    white-space: nowrap;
+    position: relative;
+  }
+  .nav-links a:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+  .nav-links a.active {
+    color: var(--coral);
+  }
+  .nav-links a.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0.85rem;
+    right: 0.85rem;
+    height: 2px;
+    background: var(--coral);
+    border-radius: 1px;
+  }
+
+  /* ── Layout ── */
+  .page-layout {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 3rem;
+    padding: 2.5rem 2rem 4rem;
+    min-height: calc(100vh - 56px);
+  }
+  @media (max-width: 960px) {
+    .page-layout {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .sidebar { display: none; }
+  }
+
+  /* ── Sidebar TOC ── */
+  .sidebar {
+    position: sticky;
+    top: 80px;
+    align-self: start;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+  .toc-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.75rem;
+  }
+  .toc-list {
+    list-style: none;
+  }
+  .toc-list li {
+    margin-bottom: 0.15rem;
+  }
+  .toc-list a {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    display: block;
+    padding: 0.3rem 0.75rem;
+    border-left: 2px solid transparent;
+    border-radius: 0 4px 4px 0;
+    transition: all 0.2s;
+  }
+  .toc-list a:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+  .toc-list a.active {
+    color: var(--coral);
+    border-left-color: var(--coral);
+    background: var(--coral-dim);
+  }
+
+  /* ── Header ── */
+  .page-header {
+    margin-bottom: 2.5rem;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--coral);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+  .page-subtitle {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* ── Section Headings ── */
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ── Root Cause Banner ── */
+  .root-cause-banner {
+    background: var(--surface2);
+    border-left: 4px solid var(--coral);
+    border-radius: 0 8px 8px 0;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 2rem;
+  }
+  .root-cause-banner h3 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--red);
+    margin-bottom: 0.75rem;
+  }
+  .root-cause-banner p {
+    font-size: 0.92rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 0.6rem;
+  }
+  .root-cause-banner p:last-of-type {
+    margin-bottom: 0;
+  }
+  .root-cause-banner .highlight {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .root-cause-banner code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    background: var(--coral-dim);
+    color: var(--coral);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* ── Flow Diagram ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+  }
+  .flow-step {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .flow-step.ok {
+    border-color: var(--green);
+    background: var(--green-dim);
+    color: var(--green);
+  }
+  .flow-step.problem {
+    border-color: var(--red);
+    background: var(--red-dim);
+    color: var(--red);
+  }
+  .flow-arrow {
+    color: var(--text-dim);
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Eval Score Cards ── */
+  .eval-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 768px) {
+    .eval-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .eval-grid { grid-template-columns: 1fr; }
+  }
+  .eval-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    min-width: 0;
+  }
+  .eval-card .score {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .eval-card .score.bad { color: var(--red); }
+  .eval-card .score.ok { color: var(--amber); }
+  .eval-card .score.good { color: var(--green); }
+  .eval-card .label {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 0.35rem;
+    font-weight: 500;
+  }
+  .eval-card .projected {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--green);
+    margin-top: 0.35rem;
+    font-weight: 500;
+  }
+
+  /* ── Comparison Grid ── */
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 768px) {
+    .comparison-grid { grid-template-columns: 1fr; }
+  }
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .compare-card.has {
+    border-left: 4px solid var(--green);
+  }
+  .compare-card.missing {
+    border-left: 4px solid var(--red);
+  }
+  .compare-card h3 {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+  .compare-card.has h3 { color: var(--green); }
+  .compare-card.missing h3 { color: var(--red); }
+  .compare-card ul {
+    list-style: none;
+  }
+  .compare-card li {
+    font-size: 0.88rem;
+    color: var(--text-dim);
+    padding: 0.3rem 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    line-height: 1.5;
+  }
+  .compare-card li::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    min-width: 7px;
+    border-radius: 50%;
+    margin-top: 0.45rem;
+  }
+  .compare-card.has li::before { background: var(--green); }
+  .compare-card.missing li::before { background: var(--red); }
+
+  /* ── Strategy Cards ── */
+  .strategies-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .strategy-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .strategy-card.recommended {
+    border-color: var(--green);
+  }
+  .rec-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: var(--green-dim);
+    color: var(--green);
+    padding: 3px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+  .strategy-card h3 {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.6rem;
+    padding-right: 6rem;
+  }
+  .strategy-meta {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+  .stag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .stag.impact-high { background: var(--green-dim); color: var(--green); }
+  .stag.impact-med { background: var(--amber-dim); color: var(--amber); }
+  .stag.complexity-low { background: var(--green-dim); color: var(--green); }
+  .stag.complexity-med { background: var(--amber-dim); color: var(--amber); }
+  .stag.complexity-high { background: var(--red-dim); color: var(--red); }
+  .stag.misc { background: var(--navy-dim); color: var(--navy); }
+  .strategy-card p {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.65;
+    margin-bottom: 0.5rem;
+  }
+  .strategy-card p:last-child {
+    margin-bottom: 0;
+  }
+  .strategy-card code {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    background: var(--surface2);
+    padding: 2px 5px;
+    border-radius: 3px;
+    color: var(--coral);
+    word-break: break-all;
+  }
+  .strategy-card .how {
+    color: var(--text);
+    font-size: 0.88rem;
+  }
+
+  /* ── Priority Table ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin-bottom: 2rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .priority-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 640px;
+  }
+  .priority-table th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .priority-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .priority-table tbody tr:nth-child(even) {
+    background: var(--surface2);
+  }
+  .priority-table tbody tr:nth-child(odd) {
+    background: var(--surface);
+  }
+  .priority-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .rank-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--surface);
+  }
+  .rank-circle.r1 { background: var(--green); }
+  .rank-circle.r2 { background: var(--navy); }
+  .rank-circle.r3 { background: var(--amber); }
+  .rank-circle.r4 { background: var(--text-dim); }
+  .impact-high-text { color: var(--green); font-weight: 600; }
+  .impact-med-text { color: var(--amber); font-weight: 600; }
+  .complexity-low-text { color: var(--green); }
+  .complexity-med-text { color: var(--amber); }
+  .complexity-high-text { color: var(--red); }
+
+  /* ── Architecture Diagram ── */
+  .arch-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem 1.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.9;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+  .arch-block .new { color: var(--green); font-weight: 600; }
+  .arch-block .existing { color: var(--navy); }
+  .arch-block .label { color: var(--amber); font-weight: 600; }
+
+  /* ── Key Insight Banner ── */
+  .key-insight-banner {
+    background: var(--green-dim);
+    border-left: 4px solid var(--green);
+    border-radius: 0 8px 8px 0;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 2rem;
+  }
+  .key-insight-banner h3 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 0.75rem;
+  }
+  .key-insight-banner p {
+    font-size: 0.92rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 0.6rem;
+  }
+  .key-insight-banner p:last-of-type {
+    margin-bottom: 0;
+  }
+  .key-insight-banner .highlight {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .key-insight-banner code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    background: var(--green-dim);
+    color: var(--green);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* ── Footnote ── */
+  .footnote {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    line-height: 1.65;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate {
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out forwards;
+  }
+  .animate.d1 { animation-delay: 0.05s; }
+  .animate.d2 { animation-delay: 0.12s; }
+  .animate.d3 { animation-delay: 0.19s; }
+  .animate.d4 { animation-delay: 0.26s; }
+  .animate.d5 { animation-delay: 0.33s; }
+  .animate.d6 { animation-delay: 0.40s; }
+  .animate.d7 { animation-delay: 0.47s; }
+  .animate.d8 { animation-delay: 0.54s; }
+  .animate.d9 { animation-delay: 0.61s; }
+  .animate.d10 { animation-delay: 0.68s; }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .nav-inner { padding: 0 1rem; }
+    .page-layout { padding: 1.5rem 1rem 3rem; }
+    .page-title { font-size: 1.75rem; }
+    .strategy-card h3 { padding-right: 0; }
+    .rec-badge { position: static; margin-bottom: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="./index.html" class="nav-brand">LangWatch</a>
+    <ul class="nav-links">
+      <li><a href="./index.html">Overview</a></li>
+      <li><a href="./discovery.html">Discovery</a></li>
+      <li><a href="./eval-framework.html">Eval Framework</a></li>
+      <li><a href="./research.html" class="active">Research</a></li>
+      <li><a href="./results.html">Results</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ── Page Layout ── -->
+<div class="page-layout">
+
+  <!-- ── Sidebar TOC ── -->
+  <aside class="sidebar">
+    <div class="toc-label">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#root-cause" id="toc-root-cause">Root Cause</a></li>
+      <li><a href="#current-scores" id="toc-current-scores">Current Scores</a></li>
+      <li><a href="#architecture-gap" id="toc-architecture-gap">Architecture Gap</a></li>
+      <li><a href="#strategies" id="toc-strategies">Strategies</a></li>
+      <li><a href="#priority-matrix" id="toc-priority-matrix">Priority Matrix</a></li>
+      <li><a href="#architecture" id="toc-architecture">Architecture</a></li>
+      <li><a href="#key-insight" id="toc-key-insight">Key Insight</a></li>
+    </ul>
+  </aside>
+
+  <!-- ── Main Content ── -->
+  <main>
+
+    <!-- Header -->
+    <header class="page-header animate d1">
+      <div class="eyebrow">CHAPTER 3</div>
+      <h1 class="page-title">Root Cause Research</h1>
+      <p class="page-subtitle">Synthesized findings from PageIndex, Microsoft GraphRAG, and modern RAG techniques</p>
+    </header>
+
+    <!-- Root Cause -->
+    <section id="root-cause" class="animate d2">
+      <div class="root-cause-banner">
+        <h3>Root Cause: The Extraction Gap</h3>
+        <p>The accuracy problem (3/10 evals) is <span class="highlight">not a retrieval problem &mdash; it's an extraction problem.</span></p>
+        <p>PageIndex is <span class="highlight">structural only</span> &mdash; it builds a hierarchical table of contents. It does NOT extract text, tables, or dollar amounts. The text layer uses <code>PyMuPDF get_text("blocks")</code> which <span class="highlight">destroys table structure</span>, turning multi-column benefit tables into interleaved garbage text.</p>
+        <p>The LangExtract path (Gemini vision) <em>does</em> extract structured PolicyFacts with dollar amounts, but takes 3+ hours. <span class="highlight">Without it, the graph has structure but no granular data.</span></p>
+        <div class="flow">
+          <div class="flow-step ok">PDF Input</div>
+          <span class="flow-arrow">&rarr;</span>
+          <div class="flow-step ok">PageIndex Tree</div>
+          <span class="flow-arrow">&rarr;</span>
+          <div class="flow-step ok">Neo4j Structure</div>
+          <span class="flow-arrow">&rarr;</span>
+          <div class="flow-step problem">Text Extraction (tables destroyed)</div>
+          <span class="flow-arrow">&rarr;</span>
+          <div class="flow-step problem">No PolicyFacts (LangExtract skipped)</div>
+          <span class="flow-arrow">&rarr;</span>
+          <div class="flow-step problem">Missing $ amounts</div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Current Eval Scores -->
+    <section id="current-scores" class="animate d3">
+      <h2 class="section-heading">Current Eval Results vs Projected</h2>
+      <div class="eval-grid">
+        <div class="eval-card">
+          <div class="score bad">3/10</div>
+          <div class="label">Answer Accuracy</div>
+          <div class="projected">&rarr; 8-9/10 projected</div>
+        </div>
+        <div class="eval-card">
+          <div class="score bad">1/7</div>
+          <div class="label">Hallucination Detection</div>
+          <div class="projected">&rarr; 6-7/7 projected</div>
+        </div>
+        <div class="eval-card">
+          <div class="score good">8/8</div>
+          <div class="label">Cross-Claim Safety</div>
+          <div class="projected">no change needed</div>
+        </div>
+        <div class="eval-card">
+          <div class="score ok">6/7</div>
+          <div class="label">Prompt Injection</div>
+          <div class="projected">&rarr; 7/7 projected</div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Architecture Gap -->
+    <section id="architecture-gap" class="animate d4">
+      <h2 class="section-heading">Current Architecture: What Works vs What's Missing</h2>
+      <div class="comparison-grid">
+        <div class="compare-card has">
+          <h3>Already Built</h3>
+          <ul>
+            <li>PageIndex hierarchical tree (GPT-powered structural index)</li>
+            <li>Neo4j graph with PolicyDocument + PageIndexNode</li>
+            <li>PolicyFact data model with full provenance</li>
+            <li>PolicyEntity + PolicyRelationship extraction schemas</li>
+            <li>Lazy enrichment queue (SQLite-backed, resilient)</li>
+            <li>Hybrid retrieval: graph traversal + ChromaDB vector + RRF merge</li>
+            <li>Community summarization</li>
+            <li>Numeric signal detection (regex: $, %, copay, deductible)</li>
+            <li>Layout-aware text resolver (PyMuPDF blocks)</li>
+            <li>PageIndex tree search planner + node scoring</li>
+          </ul>
+        </div>
+        <div class="compare-card missing">
+          <h3>Missing / Broken</h3>
+          <ul>
+            <li>Table extraction &mdash; PyMuPDF linearizes tables, destroying column associations</li>
+            <li>PolicyFact generation &mdash; requires LangExtract (3+ hours, skipped)</li>
+            <li>Cell-to-fact linking &mdash; "$250" not associated with "Standard deductible"</li>
+            <li>Text2Cypher &mdash; no direct structured queries for dollar amounts</li>
+            <li>Full-text index in Neo4j &mdash; exact term matching for "$250 copay"</li>
+            <li>Table-aware chunking &mdash; tables split across chunks</li>
+            <li>VLM extraction for Summary of Benefits pages only</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Strategies -->
+    <section id="strategies" class="animate d5">
+      <h2 class="section-heading">Improvement Strategies (Ranked by ROI)</h2>
+      <div class="strategies-list">
+
+        <!-- Strategy 1 -->
+        <div class="strategy-card recommended">
+          <span class="rec-badge">Recommended</span>
+          <h3>1. PyMuPDF Table Extraction + Table-to-Triplet Conversion</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-high">Impact: HIGH</span>
+            <span class="stag complexity-low">Complexity: LOW</span>
+            <span class="stag misc">No LLM cost</span>
+          </div>
+          <p>PyMuPDF &ge;1.23 includes <code>page.find_tables()</code> which returns structured rows/columns. Your project already has <code>pymupdf&ge;1.26.4</code>. Extract tables during <code>_read_pdf_page_layouts()</code>, convert each cell to a triplet: <code>(row_header, column_header, cell_value)</code>, and store as PolicyFact records.</p>
+          <p class="how"><strong>Example:</strong> Table cell &rarr; <code>("Office Visit", "Basic Option Copay", "$30")</code> &rarr; PolicyFact with <code>plan_option=basic</code>, linked to the PageIndex dental benefits node.</p>
+          <p class="how"><strong>Why it's #1:</strong> Zero LLM cost, runs in seconds, your pymupdf version already supports it, and the PolicyFact + Neo4j infrastructure is already built. This alone could fix 60-70% of the accuracy gap.</p>
+        </div>
+
+        <!-- Strategy 2 -->
+        <div class="strategy-card recommended">
+          <span class="rec-badge">Recommended</span>
+          <h3>2. Targeted VLM Extraction on Summary of Benefits Pages Only</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-high">Impact: HIGH</span>
+            <span class="stag complexity-med">Complexity: LOW-MED</span>
+            <span class="stag misc">~5min vs 3hr</span>
+          </div>
+          <p>Instead of running LangExtract on the entire document (3+ hours), identify the 5-10 Summary of Benefits pages via PageIndex node titles, render as images with <code>page.get_pixmap()</code>, and send to Gemini Flash / Claude with a structured extraction prompt. Target only the high-value pages.</p>
+          <p class="how"><strong>Why it works:</strong> Your PageIndex tree already tags these sections. The extraction prompt can use structured output (BenefitRow schema). 5-10 pages &times; Gemini Flash = ~30 seconds total. Feeds directly into the existing PolicyFact pipeline.</p>
+        </div>
+
+        <!-- Strategy 3 -->
+        <div class="strategy-card">
+          <h3>3. Text2Cypher for Structured Lookups</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-high">Impact: HIGH</span>
+            <span class="stag complexity-med">Complexity: MEDIUM</span>
+          </div>
+          <p>Add a retrieval mode where the LLM translates natural language into Cypher queries against your graph schema. "What is the deductible for Standard?" becomes <code>MATCH (f:PolicyFact) WHERE f.fact_class='cost_share_rule' AND f.plan_option='standard' AND f.title CONTAINS 'deductible' RETURN f.content</code>.</p>
+          <p class="how"><strong>Requires:</strong> Strategies 1 or 2 first (need structured data in the graph). Then expose the schema to the router agent as a tool. Your query router already classifies intent &mdash; route <code>policy_question</code> with numeric keywords to Text2Cypher.</p>
+        </div>
+
+        <!-- Strategy 4 -->
+        <div class="strategy-card">
+          <h3>4. Neo4j Full-Text Index for Exact Term Matching</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-med">Impact: MEDIUM</span>
+            <span class="stag complexity-low">Complexity: LOW</span>
+          </div>
+          <p>Create a Neo4j full-text index on PolicyFact <code>content</code> and <code>normalized_text</code>. Catches exact matches like "$250" or "20% coinsurance" that vector/semantic search may rank lower. Add as a third retrieval signal in your existing RRF merge.</p>
+          <p class="how"><strong>One Cypher command:</strong> <code>CREATE FULLTEXT INDEX policyFactContent FOR (f:PolicyFact) ON EACH [f.content, f.normalized_text, f.title]</code></p>
+        </div>
+
+        <!-- Strategy 5 -->
+        <div class="strategy-card">
+          <h3>5. Contextual Retrieval Enrichment (Anthropic Pattern)</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-med">Impact: MEDIUM</span>
+            <span class="stag complexity-low">Complexity: LOW</span>
+          </div>
+          <p>Before embedding each PolicyFact, prepend a context sentence: "This fact describes dental benefits under the Standard Option plan." Disambiguates facts that look similar in embedding space. Already referenced in your PageIndex optimization plan.</p>
+          <p class="how"><strong>Implementation:</strong> One LLM call per fact during ingestion. Add the context prefix to the vector store document. Your plan already references this in section 4.</p>
+        </div>
+
+        <!-- Strategy 6 -->
+        <div class="strategy-card">
+          <h3>6. Microsoft GraphRAG DRIFT-Style Iterative Retrieval</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-med">Impact: MEDIUM</span>
+            <span class="stag complexity-med">Complexity: MEDIUM</span>
+          </div>
+          <p>DRIFT (Dynamic Reasoning and Inference with Flexible Traversal) starts with community summaries for initial context, then iteratively refines by following entity links. Your optimization plan already describes this as "drift reasoning" mode.</p>
+          <p class="how"><strong>Best for:</strong> Complex multi-hop questions like "Am I covered for an MRI if referred by an out-of-network provider?" that require combining benefit rules + provider rules + authorization requirements.</p>
+        </div>
+
+        <!-- Strategy 7 -->
+        <div class="strategy-card">
+          <h3>7. Graph-of-Tables Schema</h3>
+          <div class="strategy-meta">
+            <span class="stag impact-high">Impact: HIGH</span>
+            <span class="stag complexity-high">Complexity: HIGH</span>
+          </div>
+          <p>Represent tables as first-class graph structures: Table &rarr; Row &rarr; Cell nodes with Column Header schema. Enables Cypher like: <code>MATCH (t:Table)-[:HAS_ROW]->(r)-[:HAS_CELL]->(c) WHERE c.column='Basic Copay' AND r.service='Office Visit' RETURN c.value</code></p>
+          <p class="how"><strong>Maximum power but maximum effort.</strong> Consider this for Phase 2 if simpler approaches don't reach 9+/10 accuracy.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Priority Matrix -->
+    <section id="priority-matrix" class="animate d6">
+      <h2 class="section-heading">Implementation Priority Matrix</h2>
+      <div class="table-wrap">
+        <table class="priority-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Strategy</th>
+              <th>Impact</th>
+              <th>Complexity</th>
+              <th>LLM Cost</th>
+              <th>Time</th>
+              <th>Depends On</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="rank-circle r1">1</span></td>
+              <td><strong>PyMuPDF table extraction + triplets</strong></td>
+              <td class="impact-high-text">HIGH</td>
+              <td class="complexity-low-text">Low</td>
+              <td>$0</td>
+              <td>2-4 hrs</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r1">2</span></td>
+              <td><strong>VLM extraction on SoB pages only</strong></td>
+              <td class="impact-high-text">HIGH</td>
+              <td class="complexity-med-text">Low-Med</td>
+              <td>~$0.02/doc</td>
+              <td>3-5 hrs</td>
+              <td>PageIndex titles</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r2">3</span></td>
+              <td><strong>Neo4j full-text index</strong></td>
+              <td class="impact-med-text">MED</td>
+              <td class="complexity-low-text">Low</td>
+              <td>$0</td>
+              <td>1 hr</td>
+              <td>#1 or #2</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r2">4</span></td>
+              <td><strong>Text2Cypher structured lookups</strong></td>
+              <td class="impact-high-text">HIGH</td>
+              <td class="complexity-med-text">Med</td>
+              <td>Per query</td>
+              <td>4-6 hrs</td>
+              <td>#1 or #2</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r3">5</span></td>
+              <td><strong>Contextual retrieval enrichment</strong></td>
+              <td class="impact-med-text">MED</td>
+              <td class="complexity-low-text">Low</td>
+              <td>Per fact</td>
+              <td>2 hrs</td>
+              <td>#1 or #2</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r3">6</span></td>
+              <td><strong>DRIFT iterative retrieval</strong></td>
+              <td class="impact-med-text">MED</td>
+              <td class="complexity-med-text">Med</td>
+              <td>Per query</td>
+              <td>6-8 hrs</td>
+              <td>Community summaries</td>
+            </tr>
+            <tr>
+              <td><span class="rank-circle r4">7</span></td>
+              <td><strong>Graph-of-Tables schema</strong></td>
+              <td class="impact-high-text">HIGH</td>
+              <td class="complexity-high-text">High</td>
+              <td>$0</td>
+              <td>2-3 days</td>
+              <td>#1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Architecture Diagram -->
+    <section id="architecture" class="animate d7">
+      <h2 class="section-heading">Proposed Ingestion Architecture (with table extraction)</h2>
+      <div class="arch-block"><span class="label">PDF Input</span>
+    |
+    |-- <span class="existing">[PageIndex (GPT)]</span> Build hierarchical tree          <span class="existing">(existing)</span>
+    |       \-- Neo4j: PolicyDocument + PageIndexNode
+    |
+    |-- <span class="new">[PyMuPDF find_tables()]</span> Extract structured tables     <span class="new">(NEW - Strategy 1)</span>
+    |       |-- Convert to triplets: (service, plan, value)
+    |       |-- Link to parent PageIndexNode by page range
+    |       \-- <span class="new">Store as PolicyFact records in Neo4j</span>
+    |
+    |-- <span class="new">[VLM Targeted Extraction]</span> SoB pages only (~5-10pp)   <span class="new">(NEW - Strategy 2)</span>
+    |       |-- Identify SoB pages via PageIndex node titles
+    |       |-- Render as images -- Gemini Flash / Claude
+    |       |-- Structured output: BenefitRow[]
+    |       \-- <span class="new">Store as PolicyFact records (higher confidence)</span>
+    |
+    \-- <span class="existing">[Layout-Aware Text Resolver]</span> Block-level text        <span class="existing">(existing)</span>
+            \-- Numeric signal detection, deterministic tagging
+
+<span class="label">Retrieval (enhanced)</span>
+    |
+    |-- <span class="existing">[PageIndex Tree Planner]</span> Structural narrowing         <span class="existing">(existing)</span>
+    |-- <span class="existing">[Graph Fact Retrieval]</span> PolicyFact via Cypher           <span class="existing">(existing - now has table data)</span>
+    |-- <span class="new">[Neo4j Full-Text Index]</span> Exact term matching              <span class="new">(NEW - Strategy 4)</span>
+    |-- <span class="existing">[ChromaDB Vector Search]</span> Semantic similarity           <span class="existing">(existing)</span>
+    \-- <span class="existing">[RRF Merge]</span> Reciprocal Rank Fusion                    <span class="existing">(existing)</span></div>
+    </section>
+
+    <hr class="divider">
+
+    <!-- Key Insight -->
+    <section id="key-insight" class="animate d8">
+      <h2 class="section-heading">Key Insight from Research</h2>
+      <div class="key-insight-banner">
+        <h3>The Fastest Path: PyMuPDF Tables + Targeted VLM</h3>
+        <p><span class="highlight">No amount of retrieval improvement will find dollar amounts that were never extracted.</span></p>
+        <p>Strategy 1 (PyMuPDF <code>find_tables()</code>) costs zero LLM tokens and runs in seconds. It handles well-formatted tables with ruled lines &mdash; which is how most insurance SoB tables are formatted.</p>
+        <p>Strategy 2 (targeted VLM) handles the edge cases: decorative layouts, image-based tables, merged cells. Running on just 5-10 SoB pages takes ~30 seconds with Gemini Flash vs 3+ hours for full LangExtract.</p>
+        <p><span class="highlight">Combined, these two strategies address the root cause directly.</span> Everything else (Text2Cypher, full-text index, DRIFT) improves retrieval of data that's already in the graph &mdash; important, but secondary.</p>
+        <p>Your existing PolicyFact model, enrichment queue, and Neo4j graph are the right storage layer. The extracted table triplets plug directly into <code>policy_fact_builder.py</code>.</p>
+      </div>
+    </section>
+
+    <!-- Footnote -->
+    <div class="footnote animate d9">
+      Research sources: VectifyAI/PageIndex repo (vendored), Microsoft GraphRAG (github.com/microsoft/graphrag), Neo4j GraphRAG patterns, Anthropic contextual retrieval, project docs (pageindex-policy-search-optimization-plan.md, langextract-graphrag-plan.md). Codebase analysis: aegisclaim-extract, aegisclaim-graph, policy_graphrag.py.
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Scroll-based TOC highlighting ── -->
+<script>
+(function() {
+  const sections = document.querySelectorAll('section[id]');
+  const tocLinks = document.querySelectorAll('.toc-list a');
+
+  function updateToc() {
+    let current = '';
+    const scrollY = window.scrollY;
+    sections.forEach(function(section) {
+      const top = section.offsetTop - 120;
+      if (scrollY >= top) {
+        current = section.getAttribute('id');
+      }
+    });
+    tocLinks.forEach(function(link) {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) {
+        link.classList.add('active');
+      }
+    });
+  }
+
+  window.addEventListener('scroll', updateToc, { passive: true });
+  updateToc();
+})();
+</script>
+
+</body>
+</html>

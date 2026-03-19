@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From MVP to Production-Ready AI — LangWatch Case Study</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design Tokens ─────────────────────────────── */
+    :root {
+      --font-display: 'Newsreader', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface2: #F3EFE8;
+      --surface-elevated: #FFFFFF;
+      --border: rgba(0,0,0,0.08);
+      --border-bright: rgba(0,0,0,0.15);
+      --text: #1B1B1B;
+      --text-dim: #6B6560;
+      --coral: #CC785C;
+      --coral-dim: rgba(204,120,92,0.10);
+      --green: #2D8A56;
+      --green-dim: rgba(45,138,86,0.08);
+      --red: #C94040;
+      --red-dim: rgba(201,64,64,0.08);
+      --amber: #B8860B;
+      --amber-dim: rgba(184,134,11,0.08);
+      --navy: #1B2559;
+      --navy-dim: rgba(27,37,89,0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1A1714;
+        --surface: #242019;
+        --surface2: #2E2A22;
+        --surface-elevated: #342F26;
+        --border: rgba(255,255,255,0.06);
+        --border-bright: rgba(255,255,255,0.12);
+        --text: #F0EBE3;
+        --text-dim: #A09888;
+        --coral: #E8956F;
+        --coral-dim: rgba(232,149,111,0.12);
+        --green: #5CC98A;
+        --green-dim: rgba(92,201,138,0.10);
+        --red: #F87171;
+        --red-dim: rgba(248,113,113,0.10);
+        --amber: #FCD34D;
+        --amber-dim: rgba(252,211,77,0.10);
+        --navy: #A5B4FC;
+        --navy-dim: rgba(165,180,252,0.10);
+      }
+    }
+
+    /* ── Reset & Base ──────────────────────────────── */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* ── Animations ────────────────────────────────── */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes fadeScale {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .anim-fade-up {
+      opacity: 0;
+      animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 0.1s);
+    }
+    .anim-fade-scale {
+      opacity: 0;
+      animation: fadeScale 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 0.12s);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-fade-up,
+      .anim-fade-scale {
+        opacity: 1;
+        animation: none;
+        transform: none;
+      }
+    }
+
+    /* ── Navigation ────────────────────────────────── */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nav-brand {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+    .nav-links a {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      padding: 6px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--surface2);
+    }
+    .nav-links a.active {
+      color: var(--coral);
+      position: relative;
+    }
+    .nav-links a.active::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 12px;
+      right: 12px;
+      height: 1.5px;
+      background: var(--coral);
+      border-radius: 1px;
+    }
+
+    /* ── Layout ────────────────────────────────────── */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Hero ──────────────────────────────────────── */
+    .hero {
+      position: relative;
+      padding: 120px 24px;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      right: -20%;
+      width: 80%;
+      height: 140%;
+      background: radial-gradient(ellipse at center, var(--coral-dim) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -20%;
+      left: -10%;
+      width: 50%;
+      height: 80%;
+      background: radial-gradient(ellipse at center, var(--coral-dim) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: 20px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    .hero-subtitle {
+      font-family: var(--font-body);
+      font-size: clamp(16px, 2vw, 19px);
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--text-dim);
+      max-width: 620px;
+      margin: 0 auto 40px;
+    }
+    .hero-line {
+      width: 56px;
+      height: 2.5px;
+      background: var(--coral);
+      border-radius: 2px;
+      margin: 0 auto;
+    }
+
+    /* ── KPI Cards ─────────────────────────────────── */
+    .kpi-section {
+      padding: 0 24px;
+      margin-top: -40px;
+      position: relative;
+      z-index: 2;
+    }
+    .kpi-grid {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      text-align: center;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      min-width: 0;
+    }
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      .kpi-card:hover {
+        box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+      }
+    }
+    .kpi-number {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 3vw, 36px);
+      font-weight: 600;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-label {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+    .kpi-accent-red .kpi-number { color: var(--red); }
+    .kpi-accent-red { background: var(--red-dim); border-color: transparent; }
+    .kpi-accent-navy .kpi-number { color: var(--navy); }
+    .kpi-accent-navy { background: var(--navy-dim); border-color: transparent; }
+    .kpi-accent-green .kpi-number { color: var(--green); }
+    .kpi-accent-green { background: var(--green-dim); border-color: transparent; }
+    .kpi-accent-amber .kpi-number { color: var(--amber); }
+    .kpi-accent-amber { background: var(--amber-dim); border-color: transparent; }
+
+    /* ── Journey / Timeline ────────────────────────── */
+    .journey-section {
+      padding: 96px 24px 80px;
+    }
+    .journey-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .journey-heading {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.5vw, 40px);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 48px;
+      color: var(--text);
+    }
+    .timeline {
+      position: relative;
+      padding-left: 40px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: linear-gradient(
+        to bottom,
+        var(--red),
+        var(--coral),
+        var(--navy),
+        var(--green)
+      );
+      border-radius: 2px;
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 32px;
+    }
+    .timeline-item:last-child {
+      margin-bottom: 0;
+    }
+    .timeline-dot {
+      position: absolute;
+      left: -40px;
+      top: 24px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-bright);
+      z-index: 1;
+    }
+    .timeline-item:nth-child(1) .timeline-dot { background: var(--red); }
+    .timeline-item:nth-child(2) .timeline-dot { background: var(--coral); }
+    .timeline-item:nth-child(3) .timeline-dot { background: var(--navy); }
+    .timeline-item:nth-child(4) .timeline-dot { background: var(--green); }
+
+    .timeline-card {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.25s ease,
+                  border-color 0.25s ease;
+      min-width: 0;
+    }
+    .timeline-card:hover {
+      transform: translateX(6px);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.05);
+      border-color: var(--border-bright);
+    }
+    @media (prefers-color-scheme: dark) {
+      .timeline-card:hover {
+        box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+      }
+    }
+    .timeline-chapter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .timeline-item:nth-child(1) .timeline-chapter { color: var(--red); }
+    .timeline-item:nth-child(2) .timeline-chapter { color: var(--coral); }
+    .timeline-item:nth-child(3) .timeline-chapter { color: var(--navy); }
+    .timeline-item:nth-child(4) .timeline-chapter { color: var(--green); }
+
+    .timeline-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.5vw, 26px);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .timeline-desc {
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-dim);
+      max-width: 640px;
+    }
+    .timeline-arrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--coral);
+      transition: gap 0.2s ease;
+    }
+    .timeline-card:hover .timeline-arrow {
+      gap: 10px;
+    }
+    .timeline-arrow svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ── Technologies ──────────────────────────────── */
+    .tech-section {
+      padding: 48px 24px 64px;
+      border-top: 1px solid var(--border);
+    }
+    .tech-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .tech-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 24px;
+    }
+    .tech-list {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .tech-pill {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 20px;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .tech-pill:hover {
+      color: var(--text);
+      border-color: var(--border-bright);
+    }
+
+    /* ── Footer ────────────────────────────────────── */
+    .footer {
+      padding: 40px 24px;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+    .footer-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.8;
+    }
+
+    /* ── Responsive ────────────────────────────────── */
+    @media (max-width: 840px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .hero {
+        padding: 80px 24px;
+      }
+      .kpi-section {
+        margin-top: -20px;
+      }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .nav-inner {
+        height: 50px;
+        padding: 0 16px;
+      }
+      .nav-links a {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      .hero {
+        padding: 64px 16px;
+      }
+      .kpi-section {
+        padding: 0 16px;
+        margin-top: -10px;
+      }
+      .journey-section {
+        padding: 64px 16px 56px;
+      }
+      .timeline {
+        padding-left: 32px;
+      }
+      .timeline::before {
+        left: 5px;
+      }
+      .timeline-dot {
+        left: -32px;
+        width: 12px;
+        height: 12px;
+        border-width: 2px;
+      }
+      .timeline-card {
+        padding: 24px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navigation ──────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-brand">LangWatch</div>
+      <div class="nav-links">
+        <a href="./index.html" class="active">Overview</a>
+        <a href="./discovery.html">Discovery</a>
+        <a href="./eval-framework.html">Eval Framework</a>
+        <a href="./research.html">Research</a>
+        <a href="./results.html">Results</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="hero-eyebrow anim-fade-up" style="--i:0">Case Study</p>
+      <h1 class="hero-title anim-fade-up" style="--i:1">Taking an AI Insurance Agent from MVP to Production</h1>
+      <p class="hero-subtitle anim-fade-up" style="--i:2">An AI insurance claims assistant was ready to ship &mdash; or so the team thought. No evals existed. No one knew what was silently failing. We went in, built a rigorous evaluation framework from scratch, and exposed 22 critical issues hiding beneath the surface. Then we fixed every one of them.</p>
+      <div class="hero-line anim-fade-up" style="--i:3"></div>
+    </div>
+  </section>
+
+  <!-- ── Key Metrics ─────────────────────────────── -->
+  <section class="kpi-section">
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-accent-red anim-fade-scale" style="--i:2">
+        <div class="kpi-number">22</div>
+        <div class="kpi-label">Issues Found</div>
+      </div>
+      <div class="kpi-card kpi-accent-navy anim-fade-scale" style="--i:3">
+        <div class="kpi-number">87</div>
+        <div class="kpi-label">Traces Analyzed</div>
+      </div>
+      <div class="kpi-card kpi-accent-green anim-fade-scale" style="--i:4">
+        <div class="kpi-number">+21.2pp</div>
+        <div class="kpi-label">Pass Rate Improvement</div>
+      </div>
+      <div class="kpi-card kpi-accent-amber anim-fade-scale" style="--i:5">
+        <div class="kpi-number">&lt;30s</div>
+        <div class="kpi-label">Worst Latency (from 121s)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── The Challenge ─────────────────────────── -->
+  <section class="challenge-section" style="padding:64px 24px 0;">
+    <div style="max-width:720px;margin:0 auto;" class="anim-fade-up" style="--i:5">
+      <p style="font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--coral);margin-bottom:16px;">The Challenge</p>
+      <p style="font-family:var(--font-display);font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.35;letter-spacing:-0.01em;color:var(--text);margin-bottom:16px;">Every company is building AI. Very few know if it actually works.</p>
+      <p style="font-family:var(--font-body);font-size:15px;line-height:1.7;color:var(--text-dim);">This team had an AI-powered insurance claims assistant backed by a GraphRAG pipeline, Neo4j knowledge graph, and multi-agent orchestration. It worked in demos. Leadership wanted to ship it. But no one could answer the basic question: <em style="color:var(--text);font-style:italic;">is this thing production-ready?</em> There were no evals, no benchmarks, no systematic way to know what was working and what was quietly failing. That&rsquo;s where we came in.</p>
+    </div>
+  </section>
+
+  <!-- ── Journey / Timeline ──────────────────────── -->
+  <section class="journey-section">
+    <div class="journey-inner">
+      <h2 class="journey-heading anim-fade-up" style="--i:4">From Uncertainty to Confidence</h2>
+      <div class="timeline">
+
+        <!-- Chapter 1 -->
+        <div class="timeline-item anim-fade-up" style="--i:5">
+          <div class="timeline-dot"></div>
+          <a href="./discovery.html" class="timeline-card">
+            <div class="timeline-chapter">Chapter 1</div>
+            <h3 class="timeline-title">Uncovering the Truth</h3>
+            <p class="timeline-desc">The MVP looked good in demos, but nobody had stress-tested it. We ran 52 test cases across 7 experiment suites and surfaced 22 hidden issues &mdash; raw JSON leaking to users, silent pipeline crashes, and queries taking over two minutes.</p>
+            <span class="timeline-arrow">
+              Read chapter
+              <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 7h12m0 0L8.5 2.5M13 7l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        <!-- Chapter 2 -->
+        <div class="timeline-item anim-fade-up" style="--i:6">
+          <div class="timeline-dot"></div>
+          <a href="./eval-framework.html" class="timeline-card">
+            <div class="timeline-chapter">Chapter 2</div>
+            <h3 class="timeline-title">Building the Eval Stack</h3>
+            <p class="timeline-desc">You can&rsquo;t fix what you can&rsquo;t measure. We designed a production-grade evaluation framework with deterministic checks, custom LLM judges, and RAGAS faithfulness scoring &mdash; giving the team a repeatable way to know exactly where their system stands.</p>
+            <span class="timeline-arrow">
+              Read chapter
+              <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 7h12m0 0L8.5 2.5M13 7l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        <!-- Chapter 3 -->
+        <div class="timeline-item anim-fade-up" style="--i:7">
+          <div class="timeline-dot"></div>
+          <a href="./research.html" class="timeline-card">
+            <div class="timeline-chapter">Chapter 3</div>
+            <h3 class="timeline-title">Deep Research</h3>
+            <p class="timeline-desc">Evals showed the symptoms &mdash; but we needed to find the root cause. Deep research into the GraphRAG pipeline revealed the real problem: insurance benefit tables were being destroyed during PDF extraction, so dollar amounts never made it into the knowledge graph.</p>
+            <span class="timeline-arrow">
+              Read chapter
+              <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 7h12m0 0L8.5 2.5M13 7l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        <!-- Chapter 4 -->
+        <div class="timeline-item anim-fade-up" style="--i:8">
+          <div class="timeline-dot"></div>
+          <a href="./results.html" class="timeline-card">
+            <div class="timeline-chapter">Chapter 4</div>
+            <h3 class="timeline-title">Production-Ready</h3>
+            <p class="timeline-desc">With every critical issue identified and fixed &mdash; JSON leak guards, thread-safe infrastructure, latency tuning, multilingual support &mdash; the system went from an uncertain MVP to a production-ready AI agent at 95.9% reliability.</p>
+            <span class="timeline-arrow">
+              Read chapter
+              <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M1 7h12m0 0L8.5 2.5M13 7l-4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Technologies ────────────────────────────── -->
+  <section class="tech-section">
+    <div class="tech-inner anim-fade-up" style="--i:9">
+      <p class="tech-label">Built With</p>
+      <div class="tech-list">
+        <span class="tech-pill">LangWatch</span>
+        <span class="tech-pill">Neo4j GraphRAG</span>
+        <span class="tech-pill">Agno Agents</span>
+        <span class="tech-pill">ChromaDB</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ──────────────────────────────────── -->
+  <footer class="footer">
+    <p class="footer-text">We take AI MVPs to production.<br>Built with LangWatch &mdash; March 2026</p>
+  </footer>
+
+</body>
+</html>
